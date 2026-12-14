@@ -1,0 +1,97 @@
+"""@@pname@@ - a phBot plugin with a tab on the bot's Plugins page.
+
+phBot imports every .py file in its Plugins folder and calls the functions in
+it by name. This file was scaffolded by phbot-plugin-new; replace the body of
+each hook with your own logic and delete the hooks you do not need.
+
+QtBind creates the widgets; the callbacks are passed to it by name as strings,
+which is how the GUI API passes events back to the module that created them.
+
+Hook reference: https://plugins.phbot.org/phbot-api/events
+GUI reference: https://plugins.phbot.org/gui-api
+"""
+
+from phBot import *
+import QtBind
+
+# Module-level names. phBot's plugin lists and plugin managers read pName and
+# pVersion; pAuthor and pUrl follow the same convention. None of the four is
+# named on a page of phBot's plugin documentation - see the README.
+pName = '@@pname@@'
+pVersion = '@@pversion@@'
+pAuthor = '@@pauthor@@'
+pUrl = '@@purl@@'
+
+# QtBind.init takes the module's own __name__ so the bot can route widget
+# events back here, and it is called once, at load time, and nowhere else.
+gui = QtBind.init(__name__, pName)
+
+lblStatus = QtBind.createLabel(gui, 'Waiting for a character.', 10, 10)
+cbxAnnounce = QtBind.createCheckBox(gui, 'cbxAnnounce_clicked', 'Announce on login', 10, 40)
+txtMessage = QtBind.createLineEdit(gui, 'Hello from @@pname@@', 10, 70, 220, 20)
+btnPreview = QtBind.createButton(gui, 'btnPreview_clicked', 'Preview message', 10, 100)
+
+# Module globals are a plugin's only storage: phBot calls the hooks and the
+# widget callbacks in this same module, so state lives here.
+announce = False
+announced = False
+
+
+def cbxAnnounce_clicked(checked):
+    # The check box callback is passed its state, True or False.
+    global announce
+    announce = bool(checked)
+
+
+def btnPreview_clicked():
+    log('[%s] preview: %s' % (pName, QtBind.text(gui, txtMessage)))
+
+
+def connected():
+    log('[%s] connected' % pName)
+
+
+def disconnected():
+    # The docs warn this can fire several times for one disconnect.
+    log('[%s] disconnected' % pName)
+
+
+def joined_game():
+    # "Called when the user successfully selects a character. No character
+    # data has been loaded yet." So nothing here may read character data.
+    global announced
+    announced = False
+    QtBind.setText(gui, lblStatus, 'Character selected. Waiting for character data.')
+    log('[%s] character selected' % pName)
+
+
+def event_loop():
+    # Called every 500 ms. The first tick after joined_game can read data.
+    global announced
+    if announced:
+        return
+    data = get_character_data()
+    if not data:
+        return
+    announced = True
+    QtBind.setText(gui, lblStatus, 'Playing as %s' % data.get('name', '?'))
+    if announce:
+        log('[%s] announce: %s' % (pName, QtBind.text(gui, txtMessage)))
+
+
+def handle_joymax(opcode, data):
+    # Server -> client. Return True to keep the packet, False to drop it.
+    return True
+
+
+def handle_silkroad(opcode, data):
+    # Client -> server. Same contract as handle_joymax.
+    return True
+
+
+def finished():
+    # Python is being unloaded and the bot is exiting: close files here.
+    log('[%s] unloaded' % pName)
+
+
+log('[%s] v%s loaded' % (pName, pVersion))

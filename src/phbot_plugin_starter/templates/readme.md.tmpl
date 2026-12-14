@@ -1,0 +1,96 @@
+# @@pname@@
+
+A phBot plugin. Scaffolded with `phbot-plugin-new`, it currently does nothing
+but log; the hooks are where your logic goes.
+
+phBot imports every `.py` file in its `Plugins` folder and calls the functions
+in it by name. The plugin is one file, `@@plugin_relpath@@`. Nothing else in
+this repository is loaded by the bot.
+
+## Install
+
+Copy `@@plugin_relpath@@` into phBot's `Plugins` folder and restart the bot.
+The log line `[@@pname@@] v@@pversion@@ loaded` means phBot picked it up.
+
+@@gui_section@@## Plugin index
+
+The row below is what a plugin list or a collection README shows for this
+plugin. `tests/test_readme.py` fails if it stops matching `pName` and
+`pVersion`, so it cannot drift.
+
+| Plugin | Version | Variant | Hooks | Author |
+| --- | --- | --- | --- | --- |
+@@index_row@@
+
+## Develop and test
+
+The plugin cannot be imported by a normal Python interpreter: it does
+`from phBot import *`, and `phBot` only exists inside the bot. The tests load
+it the way phBot does, against
+[phbot-plugin-kit](@@kit_url@@), which provides fake
+`phBot` and `QtBind` modules, a hook simulator and a linter.
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+python -m phbot_kit.lint Plugins/
+```
+
+`requirements-dev.txt` pins the kit to the commit this project was generated
+against (`@@kit_revision@@`), so a fresh clone tests the same harness.
+
+What the suite checks:
+
+| File | What it proves |
+| --- | --- |
+| `tests/test_plugin_contract.py` | the file lints clean, the module-level names are set, every expected hook exists with the right arity, and the source avoids syntax phBot's interpreter cannot load |
+| `tests/test_behaviour.py` | what the hooks actually do, driven through the kit's simulator |
+| `tests/test_readme.py` | the plugin-index row matches `pName` and `pVersion` |
+
+## Layout
+
+```
+@@plugin_relpath@@  the plugin phBot loads
+tests/                     contract, behaviour and README tests
+requirements-dev.txt       phbot-plugin-kit (pinned) and pytest
+pyproject.toml             pytest configuration only; this repo is not a package
+.github/workflows/ci.yml   lint and test on Python 3.8, 3.10 and 3.12
+```
+
+## What is documented, and what is convention
+
+phBot's plugin documentation is at <https://plugins.phbot.org>. It describes
+the hooks, the `QtBind` widget API, the chat API and the `True`/`False` return
+of the packet hooks. It does not describe the four module-level names every
+public plugin sets, so this project treats them as the ecosystem's convention
+and says so here rather than implying they are documented API.
+
+| Thing | Status | Source |
+| --- | --- | --- |
+| Hooks (`connected`, `joined_game`, `event_loop`, `handle_joymax`, ...), their arguments, and that `joined_game` runs before character data exists | documented | <https://plugins.phbot.org/phbot-api/events> |
+| `handle_joymax` / `handle_silkroad` return `True` to keep a packet and `False` to drop it | documented | <https://plugins.phbot.org/example-plugins> |
+| `QtBind.init(__name__, TabName)`, one call at load time, callbacks passed by name | documented | <https://plugins.phbot.org/gui-api> |
+| `log(text)` returns `None` | documented | <https://plugins.phbot.org/phbot-api/log> |
+| `pName` | **convention**: plugin lists and managers read it; no documentation page names it | public plugins, and the kit's linter (PK001) |
+| `pVersion` | **convention**, same as `pName` | as above |
+| `pAuthor` | **convention** | as above |
+| `pUrl` | **convention** | as above |
+| The load line logs `pName` | **this project's choice**: the docs' example plugin logs `__name__` instead | <https://plugins.phbot.org/example-plugins> |
+| `pName` is camelCase of the file name | **this project's choice**; pass `--pname` to `phbot-plugin-new` to change it | - |
+
+## Limits
+
+- The tests prove the plugin's own logic and its contract with the plugin API.
+  They cannot prove it behaves correctly in game: no client, no server, no
+  packets, no account.
+- The kit's fake `QtBind` records widget calls and never lays anything out, so
+  a tab that looks right in a test can still look wrong in the bot.
+- The plugin file avoids syntax newer than Python 3.4 because the
+  documentation puts phBot's plugin interpreter at Python 3.4/3.8. The tests
+  enforce that, but they run on a modern interpreter.
+- Which `QtBind` methods a given phBot build exposes is not checkable here;
+  some builds are missing methods other builds have.
+
+## License
+
+MIT. See `LICENSE`.

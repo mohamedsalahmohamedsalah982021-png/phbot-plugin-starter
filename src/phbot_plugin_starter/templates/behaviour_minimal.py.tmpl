@@ -1,0 +1,50 @@
+"""What this plugin does, driven through the kit's hook simulator.
+
+Each test plays a piece of a login and reads what the plugin did: log lines,
+and the value the packet hooks returned.
+"""
+
+
+def test_it_announces_itself_when_loaded(plugin, phbot_harness):
+    phbot_harness.assert_logged("[@@pname@@] v@@pversion@@ loaded")
+
+
+def test_joining_the_game_does_not_read_character_data(plugin, simulator, phbot_harness):
+    # The docs: joined_game runs before any character data is loaded.
+    simulator.joined_game({"name": "Tester"})
+    phbot_harness.assert_logged("character selected")
+    assert "playing as" not in phbot_harness.log_text
+
+
+def test_the_first_tick_with_character_data_reports_the_name(plugin, simulator, phbot_harness):
+    simulator.joined_game({"name": "Tester"})
+    simulator.tick(1)
+    phbot_harness.assert_logged("playing as Tester")
+
+
+def test_the_name_is_reported_once_per_login(plugin, simulator, phbot_harness):
+    simulator.joined_game({"name": "Tester"})
+    simulator.tick(5)
+    assert phbot_harness.log_text.count("playing as") == 1
+
+    simulator.joined_game({"name": "Tester"})
+    simulator.tick(5)
+    assert phbot_harness.log_text.count("playing as") == 2
+
+
+def test_it_stays_quiet_before_a_character_is_selected(plugin, simulator, phbot_harness):
+    simulator.tick(3)
+    assert "playing as" not in phbot_harness.log_text
+
+
+def test_both_packet_hooks_forward_everything(plugin, simulator, phbot_harness):
+    assert simulator.packet_joymax(0x1234, b"\x00\x01").forwarded is True
+    assert simulator.packet_silkroad(0x1234, b"\x00\x01").forwarded is True
+    phbot_harness.assert_no_contract_violations()
+
+
+def test_disconnect_and_unload_are_logged(plugin, simulator, phbot_harness):
+    simulator.disconnected()
+    simulator.finished()
+    phbot_harness.assert_logged("disconnected")
+    phbot_harness.assert_logged("unloaded")

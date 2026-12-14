@@ -1,0 +1,67 @@
+"""What this plugin does, driven through the kit's simulator and fake QtBind.
+
+The widgets are created when the module loads; these tests read them back, tick
+the check box the way a user would, and play a login through the simulator.
+"""
+
+
+def test_it_announces_itself_when_loaded(plugin, phbot_harness):
+    phbot_harness.assert_logged("[@@pname@@] v@@pversion@@ loaded")
+
+
+def test_the_tab_is_created_once_with_the_module_name(plugin, fake_qtbind):
+    assert len(fake_qtbind.guis) == 1, "QtBind.init belongs at load time, once"
+    assert fake_qtbind.guis[0].module_name == plugin.name, (
+        "the GUI API requires __name__ so events reach this module"
+    )
+    assert fake_qtbind.guis[0].tab_name == "@@pname@@"
+
+
+def test_the_widgets_are_there(plugin, fake_qtbind):
+    kinds = sorted(widget.kind for widget in fake_qtbind.widgets)
+    assert kinds == ["button", "checkbox", "label", "lineedit"]
+    assert fake_qtbind.find(kind="checkbox")[0].callback == "cbxAnnounce_clicked"
+    assert fake_qtbind.find(kind="button")[0].callback == "btnPreview_clicked"
+
+
+def test_the_status_label_follows_the_character(plugin, simulator, fake_qtbind):
+    label = fake_qtbind.find(kind="label")[0]
+    assert label.text == "Waiting for a character."
+
+    simulator.joined_game({"name": "Tester"})
+    simulator.tick(1)
+    assert label.text == "Playing as Tester"
+
+
+def test_nothing_is_announced_until_the_box_is_ticked(plugin, simulator, phbot_harness):
+    simulator.joined_game({"name": "Tester"})
+    simulator.tick(3)
+    assert "announce:" not in phbot_harness.log_text
+
+
+def test_ticking_the_box_announces_once_per_login(plugin, simulator, fake_qtbind, phbot_harness):
+    box = fake_qtbind.find(kind="checkbox")[0]
+    fake_qtbind.check(box, True)
+    fake_qtbind.click(box, plugin.module)
+
+    simulator.joined_game({"name": "Tester"})
+    simulator.tick(3)
+    phbot_harness.assert_logged("announce: Hello from @@pname@@")
+    assert phbot_harness.log_text.count("announce:") == 1
+
+    simulator.joined_game({"name": "Tester"})
+    simulator.tick(3)
+    assert phbot_harness.log_text.count("announce:") == 2
+
+
+def test_the_preview_button_logs_whatever_the_line_edit_holds(plugin, fake_qtbind, phbot_harness):
+    box = fake_qtbind.find(kind="lineedit")[0]
+    fake_qtbind.type_text(box, "custom text")
+    fake_qtbind.click(fake_qtbind.find(kind="button")[0], plugin.module)
+    phbot_harness.assert_logged("preview: custom text")
+
+
+def test_both_packet_hooks_forward_everything(plugin, simulator, phbot_harness):
+    assert simulator.packet_joymax(0x1234, b"\x00\x01").forwarded is True
+    assert simulator.packet_silkroad(0x1234, b"\x00\x01").forwarded is True
+    phbot_harness.assert_no_contract_violations()

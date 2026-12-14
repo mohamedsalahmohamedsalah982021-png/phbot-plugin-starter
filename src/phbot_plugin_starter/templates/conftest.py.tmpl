@@ -1,0 +1,18 @@
+"""Load the plugin under test the way phBot does.
+
+The plugin imports `phBot` at module level, so it cannot be imported by the
+test interpreter directly. phbot-plugin-kit's `load_plugin` fixture executes it
+with fake `phBot` and `QtBind` modules installed and returns the module.
+"""
+
+from pathlib import Path
+
+import pytest
+
+PLUGIN_PATH = Path(__file__).resolve().parent.parent / "@@plugin_relpath@@"
+
+
+@pytest.fixture
+def plugin(load_plugin):
+    """The plugin file, loaded the way phBot loads it."""
+    return load_plugin(str(PLUGIN_PATH))

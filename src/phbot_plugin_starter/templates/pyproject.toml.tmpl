@@ -1,0 +1,7 @@
+# This repository is not a Python package: the plugin is a single file that
+# phBot loads from its Plugins folder, and it cannot be imported by a normal
+# interpreter because it does `from phBot import *`. This file only configures
+# pytest, and is here so `python -m pytest` from the root finds the tests.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

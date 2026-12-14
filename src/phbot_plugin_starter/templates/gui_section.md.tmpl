@@ -1,0 +1,12 @@
+## The tab
+
+This is the `--gui` variant, so the plugin puts a tab named `@@pname@@` on
+phBot's Plugins page: a status label, an "Announce on login" check box, a
+message line and a "Preview message" button. Widget callbacks reach the module
+by name as strings, which is what the GUI API passes; `QtBind.init` takes
+`__name__` and runs once, at load time.
+
+The tests drive the widgets through the kit's fake `QtBind`
+(`fake_qtbind.check(...)`, `type_text(...)`, `click(...)`), so no Qt install is
+needed and a broken callback name fails in CI.
+

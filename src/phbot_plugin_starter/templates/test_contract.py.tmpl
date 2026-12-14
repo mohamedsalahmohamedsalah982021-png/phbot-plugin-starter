@@ -1,0 +1,55 @@
+"""What phBot and the plugin ecosystem expect from the file itself.
+
+These checks do not need the game and do not care what the plugin does: they
+cover the names phBot reads, the shape of each hook, and the linter's rules.
+"""
+
+import ast
+from pathlib import Path
+
+from phbot_kit import lint_path
+
+PLUGIN_PATH = Path(__file__).resolve().parent.parent / "Plugins" / "@@module@@.py"
+
+
+def test_the_plugin_file_exists():
+    assert PLUGIN_PATH.is_file(), (
+        "phBot loads every .py in its Plugins folder; this one is missing"
+    )
+
+
+def test_the_linter_finds_nothing():
+    findings = [
+        f for f in lint_path(str(PLUGIN_PATH)) if f.severity in ("error", "warning")
+    ]
+    assert findings == [], "\n".join(f.render(str(PLUGIN_PATH)) for f in findings)
+
+
+def test_the_module_level_names_are_set(plugin):
+    assert plugin.pName == "@@pname@@"
+    assert plugin.pVersion == "@@pversion@@"
+    assert plugin.pAuthor, "pAuthor is empty"
+    assert plugin.pUrl.startswith("http"), "pUrl should be a URL"
+
+
+def test_every_expected_hook_is_defined(plugin):
+    expected = @@hook_names@@
+    missing = [name for name in expected if not plugin.has(name)]
+    assert missing == [], (
+        "phBot calls these by name and never calls a missing one: %r" % (missing,)
+    )
+
+
+def test_the_plugin_avoids_syntax_phbot_cannot_load():
+    # The documentation puts phBot's plugin interpreter at Python 3.4/3.8, so
+    # syntax added later would load in these tests and fail inside the bot.
+    tree = ast.parse(PLUGIN_PATH.read_text(encoding="utf-8"))
+    too_new = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.JoinedStr):
+            too_new.append((node.lineno, "f-string"))
+        elif hasattr(ast, "NamedExpr") and isinstance(node, ast.NamedExpr):
+            too_new.append((node.lineno, "walrus operator"))
+        elif hasattr(ast, "Match") and isinstance(node, ast.Match):
+            too_new.append((node.lineno, "match statement"))
+    assert too_new == [], "syntax newer than Python 3.4: %r" % (too_new,)

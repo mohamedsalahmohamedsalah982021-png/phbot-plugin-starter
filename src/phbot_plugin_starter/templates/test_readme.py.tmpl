@@ -1,0 +1,36 @@
+"""The README's plugin-index row has to stay true.
+
+A row that names an old version is the kind of small wrongness nobody notices
+until someone copies it. This test fails when it drifts.
+"""
+
+from pathlib import Path
+
+README = Path(__file__).resolve().parent.parent / "README.md"
+
+
+def readme_text():
+    return README.read_text(encoding="utf-8")
+
+
+def test_the_readme_names_the_plugin_and_its_version():
+    text = readme_text()
+    assert "@@pname@@" in text
+    assert "@@pversion@@" in text
+
+
+def test_the_plugin_index_row_matches_the_plugin():
+    rows = [
+        line
+        for line in readme_text().splitlines()
+        if line.startswith("| `@@module@@` |")
+    ]
+    assert len(rows) == 1, "expected exactly one plugin-index row for @@module@@, found %d" % len(rows)
+    assert "| @@pversion@@ |" in rows[0]
+    assert "| @@variant@@ |" in rows[0]
+
+
+def test_the_readme_says_which_names_are_convention():
+    text = readme_text()
+    assert "convention" in text
+    assert "plugins.phbot.org/phbot-api/events" in text

@@ -1,0 +1,70 @@
+"""@@pname@@ - a phBot plugin.
+
+phBot imports every .py file in its Plugins folder and calls the functions in
+it by name: a packet arrives, a chat line lands, 500 ms pass. This file was
+scaffolded by phbot-plugin-new; replace the body of each hook with your own
+logic and delete the hooks you do not need.
+
+Hook reference: https://plugins.phbot.org/phbot-api/events
+"""
+
+from phBot import *
+
+# Module-level names. phBot's plugin lists and plugin managers read pName and
+# pVersion; pAuthor and pUrl follow the same convention. None of the four is
+# named on a page of phBot's plugin documentation - see the README.
+pName = '@@pname@@'
+pVersion = '@@pversion@@'
+pAuthor = '@@pauthor@@'
+pUrl = '@@purl@@'
+
+# Module globals are a plugin's only storage: phBot calls the hooks below in
+# this same module, so state lives here.
+announced = False
+
+
+def connected():
+    log('[%s] connected' % pName)
+
+
+def disconnected():
+    # The docs warn this can fire several times for one disconnect.
+    log('[%s] disconnected' % pName)
+
+
+def joined_game():
+    # "Called when the user successfully selects a character. No character
+    # data has been loaded yet." So nothing here may read character data.
+    global announced
+    announced = False
+    log('[%s] character selected' % pName)
+
+
+def event_loop():
+    # Called every 500 ms. The first tick after joined_game can read data.
+    global announced
+    if announced:
+        return
+    data = get_character_data()
+    if not data:
+        return
+    announced = True
+    log('[%s] playing as %s' % (pName, data.get('name', '?')))
+
+
+def handle_joymax(opcode, data):
+    # Server -> client. Return True to keep the packet, False to drop it.
+    return True
+
+
+def handle_silkroad(opcode, data):
+    # Client -> server. Same contract as handle_joymax.
+    return True
+
+
+def finished():
+    # Python is being unloaded and the bot is exiting: close files here.
+    log('[%s] unloaded' % pName)
+
+
+log('[%s] v%s loaded' % (pName, pVersion))
