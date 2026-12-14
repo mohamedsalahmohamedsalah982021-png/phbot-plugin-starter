@@ -7,7 +7,7 @@ name = "phbot-plugin-starter"
 version = "0.1.0"
 description = "Scaffold a phBot plugin project: plugin file, README with a plugin-index row, LICENSE, tests against phbot-plugin-kit, and CI."
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Mohamed Salah" }]
 keywords = ["phbot", "silkroad-online", "plugin", "scaffold", "pytest"]
