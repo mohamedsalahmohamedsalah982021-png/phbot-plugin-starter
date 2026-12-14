@@ -17,9 +17,9 @@ def test_an_underscored_name_gets_the_same_pname():
 
 
 def test_a_camel_case_name_is_left_alone():
-    spec = PluginSpec.build("AutoStyria", pauthor="A")
-    assert spec.module == "AutoStyria"
-    assert spec.pname == "AutoStyria"
+    spec = PluginSpec.build("AutoStriya", pauthor="A")
+    assert spec.module == "AutoStriya"
+    assert spec.pname == "AutoStriya"
 
 
 @pytest.mark.parametrize("name", ["", "   ", "9lives", "my plugin", "my/plugin", "naïve", "-leading"])

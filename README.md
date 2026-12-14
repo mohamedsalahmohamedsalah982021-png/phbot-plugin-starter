@@ -56,7 +56,7 @@ The name becomes three things, and `--pname` overrides the second:
 | --- | --- | --- |
 | `my-plugin` | `my_plugin.py` | `myPlugin` |
 | `my_plugin` | `my_plugin.py` | `myPlugin` |
-| `AutoStyria` | `AutoStyria.py` | `AutoStyria` |
+| `AutoStriya` | `AutoStriya.py` | `AutoStriya` |
 
 Names that would shadow a module the plugin system provides (`phBot`,
 `QtBind`, `phBotChat`, `conftest`) are refused, as is anything that is not a
